@@ -15,26 +15,31 @@ pygame.init()                                  # Start PyGame so we can use it
 screen = pygame.display.set_mode((600, 700))   # Create a 600 by 700 pixel window
 pygame.display.set_caption("Pioneer Clicker")  # Text shown in the window's title bar
 font = pygame.font.Font(None, 48)              # Default font, size 48
+cost_font = pygame.font.Font(None, 32)
 clock = pygame.time.Clock()                    # Controls how fast the loop runs
 
 # Load Pete's picture and the Store logo (the upgrade button).
 # Pete's file is 535 x 466 pixels, too big for the window, so we shrink it.
 click_img = pygame.image.load("pete.png")
-logo_img = pygame.image.load("Store.png")
+store_img = pygame.image.load("Store.png")
 click_img = pygame.transform.scale(click_img, (300, 261))
-cookie_img = pygame.image.load("cookie.png")
-cookie_img = pygame.transform.scale(cookie_img, (120, 120))
+ppc_upgrade_img = pygame.image.load("cookie.png")
+ppc_upgrade_img = pygame.transform.scale(ppc_upgrade_img, (120, 120))
+pps_upgrade_img = store_img
 
 # A "rect" is a rectangle that holds the position and size of an image.
 # We use rects to know where to draw images and to detect mouse clicks.
 click_rect = click_img.get_rect(topleft=(150, 30))    # Pete sits near the top
-logo_rect = logo_img.get_rect(topleft=(180, 540))     # Logo sits below the text
-cookie_rect = cookie_img.get_rect(topleft=(400, 540))  # Mega Click button
+ppc_upgrade_rect = ppc_upgrade_img.get_rect(topleft=(120, 540))
+pps_upgrade_rect = pps_upgrade_img.get_rect(topleft=(340, 540))
 
 # === GAME VARIABLES ===
 score = 0     # How many points the player has earned
 ppc = 1       # Points Per Click, how much each click is worth
-cost = 100    # How much the next upgrade costs
+pps = 0       # Points Per Second, earned automatically
+ppc_cost = 100
+pps_cost = 500
+elapsed_ms = 0
 
 # === MAIN GAME LOOP ===
 # This loop runs over and over until the player closes the window.
@@ -53,17 +58,23 @@ while running:
             if click_rect.collidepoint(event.pos):
                 score = score + ppc          # Reward the player with ppc points
 
-            # Did the player click on the logo AND have enough score to afford it?
-            if logo_rect.collidepoint(event.pos) and score >= cost:
-                score = score - cost         # Pay the cost
+            # Did the player click on the PPC upgrade and have enough score?
+            if ppc_upgrade_rect.collidepoint(event.pos) and score >= ppc_cost:
+                score = score - ppc_cost     # Pay the cost
                 ppc = ppc + 1                # Each click is now worth one more point
-                cost = int(cost * 1.5)       # NEW: next upgrade costs 50 percent more
+                ppc_cost = int(ppc_cost * 1.5)
 
-            # Did the player click on the cookie AND have enough score to afford it?
-            if cookie_rect.collidepoint(event.pos) and score >= 500:
-                score = score - 500          # Pay the cost
-                ppc = ppc + 5                # Each click is now worth five more points
-                # cost is not changed, you can buy Mega Click multiple times
+            # Did the player click on the PPS upgrade and have enough score?
+            if pps_upgrade_rect.collidepoint(event.pos) and score >= pps_cost:
+                score = score - pps_cost     # Pay the cost
+                pps = pps + 1                # Earn one point every second
+                pps_cost = int(pps_cost * 1.5)
+
+    # Add automatic points once for every elapsed second.
+    elapsed_ms += clock.get_time()
+    while elapsed_ms >= 1000:
+        score += pps
+        elapsed_ms -= 1000
 
     # --- Draw everything to the screen ---
     # Always fill the background first, otherwise old frames stay visible.
@@ -75,16 +86,14 @@ while running:
     # font.render turns a string into a text image. Then we blit it onto the screen.
     # The True means "smooth the edges". (0, 0, 0) is black.
     screen.blit(font.render(f"Score: {score}", True, (0, 0, 0)), (200, 360))
-    screen.blit(font.render(f"PPC: {ppc}", True, (0, 0, 0)), (200, 410))
-    screen.blit(font.render(f"Upgrade: {cost}", True, (0, 0, 0)), (200, 460))
-
-    # Only show the logo (the upgrade button) when the player can afford it.
-    if score >= cost:                                               # NEW
-        screen.blit(logo_img, logo_rect)                            # CHANGED: indented
-
-    # Show the Mega Click button if the player can afford it
-    if score >= 500:
-        screen.blit(cookie_img, cookie_rect)
+    screen.blit(font.render(f"PPC: {ppc}", True, (0, 0, 0)), (100, 410))
+    screen.blit(font.render(f"PPS: {pps}", True, (0, 0, 0)), (340, 410))
+    screen.blit(ppc_upgrade_img, ppc_upgrade_rect)
+    screen.blit(pps_upgrade_img, pps_upgrade_rect)
+    ppc_cost_text = cost_font.render(f"Cost: {ppc_cost}", True, (0, 0, 0))
+    pps_cost_text = cost_font.render(f"Cost: {pps_cost}", True, (0, 0, 0))
+    screen.blit(ppc_cost_text, ppc_cost_text.get_rect(midtop=(ppc_upgrade_rect.centerx, 663)))
+    screen.blit(pps_cost_text, pps_cost_text.get_rect(midtop=(pps_upgrade_rect.centerx, 663)))
 
     # Tell PyGame to actually show everything we just drew this frame.
     pygame.display.flip()
